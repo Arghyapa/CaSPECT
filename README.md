@@ -171,11 +171,7 @@ cd src
 python simulation_full.py                         # Tables 4-7 with M = 100 (several hours on one core)
 python simulation_full.py --part S1 --n 1000      # one setting / sample size
 python simulation_full.py --part ablation         # ablation only (Table 7)
-python simulation_full.py --n-jobs 8              # parallel replications (needs joblib)
-python simulation_full.py --quick                 # smoke test (M = 2, B = 10; numbers meaningless)
 ```
-
-Outputs (`simulation_summary.csv`, `simulation_replications.csv`, `ablation_summary.csv`, `ablation_replications.csv` and `simulation_results.png`) are written to `--out-dir` (default `simulation_output/`).
 
 ### Case studies
 

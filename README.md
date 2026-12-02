@@ -180,12 +180,7 @@ cd src
 python ihdp.py                  # Section 8.1: Tables 9-11, Figures 1-3 (seed 11)
 python 401k.py                  # Section 8.2: Tables 12-14, Figures 4-6 (seed 11)
 python ihdp.py --no-plots       # tables only
-python 401k.py --seed 0         # another random initialization
 ```
-
-Both scripts use the settings of the paper by default: the hyperparameters of Table 3, no background knowledge, $k$ selected by the Silhouette score and random seed 11. They print the spectral choices, the full edge list of $\hat G$, the cluster profiles and the effect estimates, and save the figures as PDF and PNG to `--fig-dir` (defaults `figures/ihdp` and `figures/401k`). Each run stops with an error if the Laplacian spectrum does not have one eigenvalue per node of $\mathbf V^*$ with $\hat\lambda_1=0$. Common options: `--B`, `--theta`, `--gamma`, `--w-max`, `--seed`, `--no-gap` (skip the Gap statistic), `--no-plots`, `--fig-dir`, and `--temporal-tiers` (covariates < treatment < outcome; not used in the paper).
-
----
 
 # Experiments
 

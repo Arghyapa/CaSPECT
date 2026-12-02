@@ -228,6 +228,6 @@ The treatment is `e401` (3,682 of 9,915 households eligible) and the outcome is 
 | Cluster 1 (married, dual-earner) | 5,262 | 2,070 | 8,485 [7,020, 9,950] |
 | Cluster 2 (mostly single) | 4,653 | 1,612 | 10,063 [8,822, 11,305] |
 
-The partition is stable: 16 of 21 seeds (0–20) return it, with cluster sizes within eight households, and 13 return the same graph. The larger estimate in Cluster 2 is an **exploratory** hypothesis: the intervals overlap, no test of equality is made, and Cluster 1's estimate varies from \$7,979 to \$10,404 across seeds. The Silhouette score at $k=2$ is only 0.153, and the edges `net_tfa → age`, `net_tfa → fsize`, `net_tfa → inc`, `e401 → inc` and `e401 → hown` point against the temporal order and are not read causally.
+The partition is stable: 16 of 21 seeds (0–20) return it, with cluster sizes within eight households, and 13 return the same graph. The larger estimate in Cluster 2 is an **exploratory** hypothesis: the intervals overlap, no test of equality is made, and Cluster 1's estimate varies from \$7,979 to \$10,404 across seeds. The Silhouette score at $k=2$ is only 0.153.
 
 ---

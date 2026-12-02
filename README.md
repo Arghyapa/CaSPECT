@@ -106,9 +106,9 @@ The defaults are the configuration used throughout the paper (Table 3):
 ```text
 ├── LICENSE
 ├── README.md
-├── requirements.txt        exact package versions used for the paper's results
+├── requirements.txt       
 ├── Images/
-│   ├── dag-ihdp.pdf        estimated DAG for IHDP (Figure 1)
+│   ├── dag-ihdp.pdf        #estimated DAG for IHDP (Figure 1)
 │   └── dag-401k.pdf        estimated DAG for 401(k) (Figure 4)
 ├── datasets/
 │   ├── ihdp.csv            IHDP NPCI replicate 1, no header line (Section 8.1)

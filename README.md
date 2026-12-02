@@ -108,7 +108,7 @@ The defaults are the configuration used throughout the paper (Table 3):
 ├── README.md
 ├── requirements.txt       
 ├── Images/
-│   ├── dag-ihdp.pdf        #estimated DAG for IHDP (Figure 1)
+│   ├── dag-ihdp.pdf        estimated DAG for IHDP (Figure 1)
 │   └── dag-401k.pdf        estimated DAG for 401(k) (Figure 4)
 ├── datasets/
 │   ├── ihdp.csv            IHDP NPCI replicate 1, no header line (Section 8.1)

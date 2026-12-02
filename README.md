@@ -24,7 +24,7 @@ Given observational data on covariates, a treatment $Z$ and an outcome $Y$, CaSP
 3. **Laplacian.** A PageRank-teleported transition matrix and **Chung's directed Laplacian** provide a spectral basis.
 4. **Clustering.** The standardized data are projected onto the leading non-trivial eigenvectors, and $k$-means is applied.
 
-CaSPECT should be useful when the treatment-relevant structure among the units is aligned with directions of strong causal propagation in the graph. One example is a lack of overlap driven by covariates that are strong causes of treatment, as in the LaLonde analysis. It should not be expected to outperform methods that cluster estimated effect functions when the heterogeneity is confined to the treatment–outcome edge and is invisible in the variable-level graph.
+CaSPECT should be useful when the treatment-relevant structure among the units is aligned with directions of strong causal propagation in the graph. One example is the household-structure split in the 401(k) analysis, where the covariates that separate the subgroups (marital status, two-earner status, family size) are strong causes in the graph. It should not be expected to outperform methods that cluster estimated effect functions when the heterogeneity is confined to the treatment–outcome edge and is invisible in the variable-level graph.
 
 ---
 
@@ -48,7 +48,8 @@ CaSPECT should be useful when the treatment-relevant structure among the units i
   1. *Acyclicity filter.* If exactly one orientation is cycle-free, use it.
   2. *Meek rules.* All four propagation rules, applied exhaustively.
   3. *Domain or temporal ordering* (`domain_order`).
-  4. *Edge contraction.* Merge $u$ and $v$ into a node $N_S$, labelled by its members (e.g. `re74/re75`).
+  4. *Edge contraction.* Merge $u$ and $v$ into a node $N_S$, labelled by its members (e.g. `x11/x12` in the IHDP analysis).
+* **Optional tiered background knowledge** (`tiers`, not used in the paper's analyses): ordered groups of variables, e.g. `[covariates], [treatment], [outcome]`. An edge between two tiers is oriented from the earlier tier to the later one *before* the resolution hierarchy, overriding the OVS; edges within a tier are oriented as above. This removes edges that point against the temporal order, such as edges from the outcome into a baseline covariate.
 
 ### Step 2: Causal edge weights
 
@@ -79,7 +80,7 @@ where $\mathbf X^{\mathrm{std}}$ has one standardized column per element of $\ma
 
 # Hyperparameters
 
-The defaults are the configuration used throughout the paper (Table 2):
+The defaults are the configuration used throughout the paper (Table 3):
 
 | Symbol | Argument | Meaning | Value |
 |---|---|---|---|
@@ -105,17 +106,19 @@ The defaults are the configuration used throughout the paper (Table 2):
 ```text
 ├── LICENSE
 ├── README.md
-├── requirements.txt
-├── Images/                 DAG figures (LaLonde, IHDP, 401(k))
+├── requirements.txt        exact package versions used for the paper's results
+├── Images/
+│   ├── dag-ihdp.pdf        estimated DAG for IHDP (Figure 1)
+│   └── dag-401k.pdf        estimated DAG for 401(k) (Figure 4)
 ├── datasets/
-│   ├── lalonde_cps1.csv    LaLonde NSW treated + CPS1 controls (Section 9.1)
-│   ├── ihdp.csv            IHDP NPCI replicate 1, no header (Section 9.2)
-│   └── 401(k).csv          SIPP 401(k) eligibility data (Section 9.3)
+│   ├── ihdp.csv            IHDP NPCI replicate 1, no header line (Section 8.1)
+│   └── 401(k).csv          SIPP 401(k) eligibility data (Section 8.2)
 └── src/
-    ├── caspect.py          the CaSPECT pipeline (Algorithm 1) and plots
-    ├── simulation_full.py  simulation study (Section 7: Tables 3–6) + baselines (Table 7)
-    ├── analysis_utils.py   shared reporting for the case studies
-    └── lalonde.py          Section 9.1 (Tables 8–10, Figures 1–3)
+    ├── caspect.py          the CaSPECT pipeline (Algorithm 1) and quick-look plots
+    ├── simulation_full.py  simulation study and ablation (Section 6: Tables 4-7)
+    ├── analysis_utils.py   shared command-line options and reporting for the case studies
+    ├── ihdp.py             Section 8.1 (Tables 9-11, Figures 1-3)
+    └── 401k.py             Section 8.2 (Tables 12-14, Figures 4-6)
 ```
 
 ---
@@ -128,7 +131,9 @@ cd CaSPECT
 pip install -r requirements.txt
 ```
 
-`causal-learn` (PC), `lingam` (DirectLiNGAM) and `pygam` (GAM nuisances) are used when available. If they are missing, the pipeline falls back to a built-in PC, drops the LiNGAM term, or uses random forests, respectively. `econml` is needed only for the causal-forest baseline.
+`requirements.txt` pins the exact versions with which the paper's tables and figures were produced. Install them to reproduce the results exactly: with other versions the numbers should agree, but the t-SNE layouts (Figures 3 and 6) can differ, because scikit-learn's t-SNE coordinates change between releases.
+
+`causal-learn` (PC), `lingam` (DirectLiNGAM) and `pygam` (GAM nuisances) are used when available. If they are missing, the pipeline falls back to a built-in PC, drops the LiNGAM term, or uses random forests, respectively. `joblib` (parallel replications, `--n-jobs`) and `tabulate` (nicer tables) are optional for the simulation study.
 
 ---
 
@@ -143,15 +148,19 @@ from caspect import caspect, edge_summary
 result = caspect(
     X,                                   # n x q array: covariates, treatment, outcome
     var_names=names,
-    treat_idx="treat", outcome_idx="re78",
+    treat_idx="treat", outcome_idx="y",
     domain_order=None,                   # optional, earliest first
-    visualise=True, save_dir="figures",  # Figures 1-3 style plots
+    tiers=None,                          # optional, e.g. [covariates, ["treat"], ["y"]]
+    seed=11,                             # random initialization (see below)
+    visualise=True, save_dir="figures",  # quick-look plots
 )
 result["clusters"]        # labels 0..k*-1, ordered by decreasing cluster size
 result["K_hat"], result["k_star"]
 result["node_names"]      # V*, merged nodes joined by '/'
-edge_summary(result)      # Table 8 style edge list
+edge_summary(result)      # edge list as in Tables 9 and 12
 ```
+
+The `seed` argument drives the bootstrap, DirectLiNGAM, cross-fitting and $k$-means steps, and the estimated graph and partition can depend on it (see Experiments). `visualise=True` draws quick-look versions of the figures; the paper's figures are produced by `ihdp.py` and `401k.py`.
 
 Ablations: `pc_only=True` (A1, $e^L_{uv}=0$), `no_stability=True` (A2, $f_{uv}=1$), `symmetrise=True` (A3, symmetrization instead of contraction). The old entry point `CSC_PC_PIPELINE` is kept as a wrapper and accepts the old argument names (`tau`, `w_L_max`, `dml_k`).
 
@@ -159,17 +168,32 @@ Ablations: `pc_only=True` (A1, $e^L_{uv}=0$), `no_stability=True` (A2, $f_{uv}=1
 
 ```bash
 cd src
-python simulation_full.py                         # Tables 3-7 with M = 100 (several hours on one core)
+python simulation_full.py                         # Tables 4-7 with M = 100 (several hours on one core)
 python simulation_full.py --part S1 --n 1000      # one setting / sample size
+python simulation_full.py --part ablation         # ablation only (Table 7)
+python simulation_full.py --n-jobs 8              # parallel replications (needs joblib)
+python simulation_full.py --quick                 # smoke test (M = 2, B = 10; numbers meaningless)
 ```
 
-Outputs, including per-replication CSVs, summaries and `simulation_results.png`, are written to `--out-dir` (default `simulation_output/`).
+Outputs (`simulation_summary.csv`, `simulation_replications.csv`, `ablation_summary.csv`, `ablation_replications.csv` and `simulation_results.png`) are written to `--out-dir` (default `simulation_output/`).
+
+### Case studies
+
+```bash
+cd src
+python ihdp.py                  # Section 8.1: Tables 9-11, Figures 1-3 (seed 11)
+python 401k.py                  # Section 8.2: Tables 12-14, Figures 4-6 (seed 11)
+python ihdp.py --no-plots       # tables only
+python 401k.py --seed 0         # another random initialization
+```
+
+Both scripts use the settings of the paper by default: the hyperparameters of Table 3, no background knowledge, $k$ selected by the Silhouette score and random seed 11. They print the spectral choices, the full edge list of $\hat G$, the cluster profiles and the effect estimates, and save the figures as PDF and PNG to `--fig-dir` (defaults `figures/ihdp` and `figures/401k`). Each run stops with an error if the Laplacian spectrum does not have one eigenvalue per node of $\mathbf V^*$ with $\hat\lambda_1=0$. Common options: `--B`, `--theta`, `--gamma`, `--w-max`, `--seed`, `--no-gap` (skip the Gap statistic), `--no-plots`, `--fig-dir`, and `--temporal-tiers` (covariates < treatment < outcome; not used in the paper).
 
 ---
 
 # Experiments
 
-## Simulation study (Section 7)
+## Simulation study (Section 6) and baselines (Section 7)
 
 The DGP is a linear SEM on $q=8$ variables $\{X_1,\dots,X_6,Z,Y\}$ with a random topological order. Edges are included with probability $\rho=0.35$, and $\beta_{uv}\sim s_{uv}\cdot\mathrm{Unif}(0.3,0.8)$ with a Rademacher sign. Three planted clusters of about $n/3$ units each differ only in the treatment intercept, $Z_i=\eta_c+\sum_{u\in\mathrm{Pa}(Z)}\beta_{uZ}X_{iu}+\varepsilon_{iZ}$ with $\eta=(-1,0,+1)$. Because the coefficients are shared, $\tau_1=\tau_2=\tau_3$: this is a **propensity-shift benchmark**, so the ARI column tests something other than recovery of effect heterogeneity.
 
@@ -187,27 +211,32 @@ The metrics are:
 * $\mathrm{Acc}_{\mathrm{or}}$: the share of stable-skeleton edges whose final direction matches $G_0$.
 * Cluster-level $\mathrm{Bias}_c$ and $\mathrm{RMSE}_c$ of the DML estimate. Each estimate is restricted to the estimated cluster that the Hungarian algorithm matches to planted cluster $c$.
 
-All methods share the $k$-selection rule, the DML estimator and the matching. The baseline table reports $z=\Delta/\mathrm{SE}(\Delta)$ for $\Delta=\mathrm{ARI}_{\text{method}}-\mathrm{ARI}_{\text{CaSPECT}}$.
+All methods share the $k$-selection rule, the DML estimator and the matching. The baseline table (Table 8) reports $z=\Delta/\mathrm{SE}(\Delta)$ for $\Delta=\mathrm{ARI}_{\text{method}}-\mathrm{ARI}_{\text{CaSPECT}}$. `simulation_full.py` reproduces the three settings and the ablation; the baseline comparison is not included in this repository.
 
-## LaLonde CPS1 (Section 9.1)
+## IHDP (Section 8.1)
 
-The data are 185 NSW treated units and 15,992 CPS controls, with earnings on the $\log(1+y)$ scale. The paper reports a two-cluster partition. Cluster 1 holds 13,047 units, all controls, so positivity fails there. Cluster 2 holds all 185 treated units and 2,945 controls. Within Cluster 2 the naive effect estimate changes sign:
+The data are NPCI replicate 1: 747 infants, 139 treated, 25 covariates. The observed outcome takes negative values, so it is shifted to be positive and Box-Cox transformed ($\hat\lambda=0.136$); the pipeline runs on $q=27$ variables. In the reported run (seed 11), contraction merges `x11/x12` and `x22/x23`, the gap rule selects $\hat K=4$ and the Silhouette score selects $k^*=2$:
 
-| Sample | $N_1$ | $N_0$ | ACE (log1p re78), as reported in the paper |
+| Sample | $N_1$ | $N_0$ | Naive ACE (Box-Cox) | Ground truth $\bar\tau$ (raw) |
+|---|---|---|---|---|
+| Global | 139 | 608 | +0.8131 | +4.0161 |
+| Cluster 1 | 1 | 508 | N/A | +4.2402 |
+| Cluster 2 | 138 | 100 | +0.4031 (95% CI [0.325, 0.481]) | +3.5368 |
+
+The treated infants are concentrated in Cluster 2, whose ground-truth effect is smaller than that of the almost entirely control Cluster 1. This is evidence of structural heterogeneity, partly mechanical because the treatment column is projected, and it rests on a single replicate.
+
+Three cautions apply. **(i)** The result is sensitive to the random initialization: across 21 seeds (0–20) this two-cluster partition appears in four; in most others the Silhouette criterion selects seven to nine clusters, and in four the outcome is merged with covariates. **(ii)** $\hat K=4$ wins over $\hat K=24$ by a gap difference of only 0.0003. **(iii)** The edge `y → x15` points from the outcome into a baseline covariate and cannot be read causally.
+
+## 401(k) (Section 8.2)
+
+The treatment is `e401` (3,682 of 9,915 households eligible) and the outcome is `net_tfa`, signed-log inside the pipeline only, with ten covariates. The global and cluster-level ACEs come from a standalone DML procedure on the dollar scale, outside the DAG. In the reported run (seed 11), no contraction occurs, `e401 → net_tfa` stays in the graph, the gap rule selects $\hat K=11$ (all non-trivial eigenvectors) and the Silhouette score selects $k^*=2$:
+
+| Sample | $N$ | Eligible | DML ACE (\$), 95% CI |
 |---|---|---|---|
-| Global | 185 | 15,992 | −1.7011 |
-| Cluster 1 (incomparable) | 0 | 13,047 | N/A |
-| Cluster 2 (comparable) | 185 | 2,945 | +1.3998 |
+| Global | 9,915 | 3,682 | 9,345 [8,364, 10,326] |
+| Cluster 1 (married, dual-earner) | 5,262 | 2,070 | 8,485 [7,020, 9,950] |
+| Cluster 2 (mostly single) | 4,653 | 1,612 | 10,063 [8,822, 11,305] |
 
-This is an **exploratory** finding about overlap, not confirmatory causal evidence. The partition depends on `treat` and `re78`, and no covariate-balance or overlap diagnostics are reported.
-
-
-## IHDP (Section 9.2)
-
-The data are NPCI replicate 1: 25 covariates plus a treatment, with the outcome Box-Cox transformed. The pipeline concentrates the treated infants in one cluster, which is evidence of structural heterogeneity, partly mechanical because the treatment column is projected. The ground-truth cluster effects $\tau_c=\overline{\mu_1-\mu_0}$ are reported for comparison. This is the only analysis where the effects are known, and it rests on a single replicate.
-
-## 401(k) (Section 9.3)
-
-The treatment is `e401` and the outcome is `net_tfa` (signed-log in the pipeline), with ten covariates. A standalone DML cross-check of the global ACE (the paper reports \$8,795, 95% CI [\$7,827, \$9,762]) and of the cluster-level ACEs is run outside the DAG. In the reported run, `pira` and `e401` were contracted, which removed the treatment–outcome pathway from the graph. The pipeline now warns when this happens. With the corrected direction decoding in this release, that contraction does not occur and `e401 → net_tfa` stays in the graph.
+The partition is stable: 16 of 21 seeds (0–20) return it, with cluster sizes within eight households, and 13 return the same graph. The larger estimate in Cluster 2 is an **exploratory** hypothesis: the intervals overlap, no test of equality is made, and Cluster 1's estimate varies from \$7,979 to \$10,404 across seeds. The Silhouette score at $k=2$ is only 0.153, and the edges `net_tfa → age`, `net_tfa → fsize`, `net_tfa → inc`, `e401 → inc` and `e401 → hown` point against the temporal order and are not read causally.
 
 ---

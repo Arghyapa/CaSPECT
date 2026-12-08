@@ -70,6 +70,8 @@ $\hat L$ is symmetric and positive semi-definite, with $\hat\lambda_1=0$ and $\h
 
 $$\hat K = \arg\max_{2\le j\le |\mathbf V^*|-1}(\hat\lambda_{j+1}-\hat\lambda_j),\qquad \hat{\boldsymbol\Phi}_{\hat K} = [\hat{\boldsymbol\varphi}_2,\dots,\hat{\boldsymbol\varphi}_{\hat K+1}] .$$
 
+Indices start at 1, here and in Figures 2 and 5, where the gap $\hat\lambda_{j+1}-\hat\lambda_j$ is plotted at $j$ and the dashed line marks $j=\hat K$. The rule is a heuristic, and $\hat K$ is an embedding dimension, not a number of communities. Because the trivial eigenvector $\hat{\boldsymbol\varphi}_1$ is dropped, the last retained eigenvector $\hat{\boldsymbol\varphi}_{\hat K+1}$ lies above the selected gap, so that gap does not separate the retained eigenvectors from the discarded ones. The selected gap makes $\hat K$ consistent (Assumption 6); the stability of $\hat{\boldsymbol\Phi}_{\hat K}$ rests on the gap above it, $\lambda_{\hat K+2}-\lambda_{\hat K+1}$, which is taken as $+\infty$ when $\hat K=|\mathbf V^*|-1$ (as on 401(k)). The number of clusters $k^*$ is chosen separately, in Step 4.
+
 ### Step 4: Causal spectral embedding and clustering
 
 $$\tilde{\mathbf X} = \mathbf X^{\mathrm{std}}\,\hat{\boldsymbol\Phi}_{\hat K}\in\mathbb R^{n\times\hat K}\quad\text{(Eq. 7)},$$
@@ -107,9 +109,13 @@ The defaults are the configuration used throughout the paper (Table 3):
 ├── LICENSE
 ├── README.md
 ├── requirements.txt       
-├── Images/
+├── Images/                 the figures as they appear in the paper
 │   ├── dag-ihdp.pdf        estimated DAG for IHDP (Figure 1)
-│   └── dag-401k.pdf        estimated DAG for 401(k) (Figure 4)
+│   ├── spectral-ihdp.pdf   spectrum, spectral gaps and Silhouette scores for IHDP (Figure 2)
+│   ├── tsne-ihdp.pdf       t-SNE of the IHDP clusters (Figure 3)
+│   ├── dag-401k.pdf        estimated DAG for 401(k) (Figure 4)
+│   ├── spectral_401k.pdf   spectrum, spectral gaps and Silhouette scores for 401(k) (Figure 5)
+│   └── tsne-401k.pdf       t-SNE of the 401(k) clusters (Figure 6)
 ├── datasets/
 │   ├── ihdp.csv            IHDP NPCI replicate 1, no header line (Section 8.1)
 │   └── 401(k).csv          SIPP 401(k) eligibility data (Section 8.2)
@@ -117,6 +123,7 @@ The defaults are the configuration used throughout the paper (Table 3):
     ├── caspect.py          the CaSPECT pipeline (Algorithm 1) and quick-look plots
     ├── simulation_full.py  simulation study and ablation (Section 6: Tables 4-7)
     ├── analysis_utils.py   shared command-line options and reporting for the case studies
+    ├── paper_figures.py    Figures 1-6, drawn at their printed size
     ├── ihdp.py             Section 8.1 (Tables 9-11, Figures 1-3)
     └── 401k.py             Section 8.2 (Tables 12-14, Figures 4-6)
 ```
@@ -131,7 +138,7 @@ cd CaSPECT
 pip install -r requirements.txt
 ```
 
-`requirements.txt` pins the exact versions with which the paper's tables and figures were produced. Install them to reproduce the results exactly: with other versions the numbers should agree, but the t-SNE layouts (Figures 3 and 6) can differ, because scikit-learn's t-SNE coordinates change between releases.
+`requirements.txt` pins the exact versions with which the paper's tables and figures were produced. Install them to reproduce the results exactly: with other versions the numbers should agree, but the t-SNE layouts (Figures 3 and 6) can differ, because scikit-learn's t-SNE coordinates change between releases. One exception even with the pinned versions: Figure 3 in the paper keeps the t-SNE layout of the originally submitted figure, so `ihdp.py` draws the same clusters with a different arrangement of the points. Figures 1, 2, 4, 5 and 6 are reproduced as printed.
 
 `causal-learn` (PC), `lingam` (DirectLiNGAM) and `pygam` (GAM nuisances) are used when available. If they are missing, the pipeline falls back to a built-in PC, drops the LiNGAM term, or uses random forests, respectively. `joblib` (parallel replications, `--n-jobs`) and `tabulate` (nicer tables) are optional for the simulation study.
 
@@ -160,7 +167,7 @@ result["node_names"]      # V*, merged nodes joined by '/'
 edge_summary(result)      # edge list as in Tables 9 and 12
 ```
 
-The `seed` argument drives the bootstrap, DirectLiNGAM, cross-fitting and $k$-means steps, and the estimated graph and partition can depend on it (see Experiments). `visualise=True` draws quick-look versions of the figures; the paper's figures are produced by `ihdp.py` and `401k.py`.
+The `seed` argument drives the bootstrap, DirectLiNGAM, cross-fitting and $k$-means steps, and the estimated graph and partition can depend on it (see Experiments). `visualise=True` draws quick-look versions of the figures; the paper's figures are produced by `ihdp.py` and `401k.py`, which call `paper_figures.py`. Those figures are drawn at the width they occupy in the paper (column or text width), so their font sizes are the printed sizes.
 
 Ablations: `pc_only=True` (A1, $e^L_{uv}=0$), `no_stability=True` (A2, $f_{uv}=1$), `symmetrise=True` (A3, symmetrization instead of contraction). The old entry point `CSC_PC_PIPELINE` is kept as a wrapper and accepts the old argument names (`tau`, `w_L_max`, `dml_k`).
 

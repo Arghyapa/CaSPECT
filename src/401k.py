@@ -1,38 +1,5 @@
 """
 CaSPECT on the 401(k) data (Section 8.2 of the paper).
-
-Data: datasets/401(k).csv, 9,915 households from the SIPP (Poterba et al.,
-1995).  Treatment: e401 (401(k) eligibility, 3,682 eligible); outcome: net_tfa
-(net total financial assets); ten pre-treatment covariates: age, inc, fsize,
-educ, marr, twoearn, pira, db, hown, nifa.  Inside the pipeline the outcome
-enters on the signed-log scale, y -> sign(y) log(1 + |y|), because of its
-skewness, extreme outliers and spike at zero.  The global and cluster-level
-ACEs are estimated separately, by a standalone DML procedure on the dollar
-scale and outside the DAG.
-
-Settings (the defaults of this script, as reported in the paper):
-  * hyperparameters of Table 3 (B = 100, theta = 0.55, gamma = 0.15,
-    w_max = 0.20, ...);
-  * no background knowledge;
-  * k selected by the Silhouette score;
-  * random seed 11.  The seed drives the bootstrap, DirectLiNGAM,
-    cross-fitting, k-means and t-SNE steps.  Across 21 random
-    initializations (seeds 0-20), 16 return this two-cluster partition
-    (cluster sizes within eight households of it) and 13 the same graph.
-
-Output, matching the paper:
-  * spectral choices (K_hat = 11, k* = 2) and the full edge list of G_hat,
-    from which Table 12 is taken;
-  * cluster sizes and the profiles of Table 13 (original scale);
-  * Table 14: standalone DML ACEs in dollars with 95% intervals;
-  * the income-distribution figures quoted in Section 8.2.2;
-  * Figures 4-6 as PDF and PNG: dag-401k, spectral_401k, tsne-401k.
-
-Run from the src/ folder of the repository:
-
-    python k401.py                 # reproduces Section 8.2 (seed 11)
-    python k401.py --no-plots      # tables only
-    python k401.py --seed 0        # another random initialization
 """
 
 import os

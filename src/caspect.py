@@ -893,12 +893,17 @@ def plot_spectral_diagnostics(eigvals, sil_scores, K_hat, k_star, title=None, sa
     Silhouette score against k (Figures 2, 5 and 8)."""
     import matplotlib.pyplot as plt
     fig, ax = plt.subplots(1, 3, figsize=(15, 4))
-    ax[0].plot(eigvals, marker="o", lw=1.5)
-    ax[0].set(title="Eigenvalue Spectrum", xlabel="Index", ylabel="Eigenvalue")
+    # 1-based indices, as in the paper: lambda_j at j = 1..|V*|, and the gap
+    # lambda_{j+1} - lambda_j at j = 1..|V*|-1, so the selected gap sits at j = K_hat.
+    j_eig = np.arange(1, len(eigvals) + 1)
+    ax[0].plot(j_eig, eigvals, marker="o", lw=1.5)
+    ax[0].set(title="Eigenvalue Spectrum", xlabel=r"$j$", ylabel=r"Eigenvalue $\hat\lambda_j$")
     gaps = np.diff(eigvals)
-    ax[1].plot(gaps, marker="o", color="tomato", lw=1.5)
-    ax[1].axvline(K_hat - 1, color="navy", ls="--", label=f"K* = {K_hat}  (non-trivial)")
-    ax[1].set(title="Spectral Gaps", xlabel="Index", ylabel="Gap")
+    j_gap = np.arange(1, len(gaps) + 1)
+    ax[1].plot(j_gap[1:], gaps[1:], marker="o", color="tomato", lw=1.5)
+    ax[1].plot(j_gap[:1], gaps[:1], marker="o", mfc="white", mec="0.45", ls="none")
+    ax[1].axvline(K_hat, color="navy", ls="--", label=rf"$\hat K = {K_hat}$")
+    ax[1].set(title="Spectral Gaps", xlabel=r"$j$", ylabel=r"$\hat\lambda_{j+1}-\hat\lambda_j$")
     ax[1].legend()
     ks = sorted(sil_scores)
     ax[2].plot(ks, [sil_scores[k] for k in ks], marker="o", lw=1.5)

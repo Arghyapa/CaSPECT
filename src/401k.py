@@ -46,6 +46,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from analysis_utils import (DATA_DIR, cluster_sizes, common_parser, header,  # noqa: E402
                             pipeline_kwargs, profiles, report_structure, section)
 from caspect import caspect, dml_ace                                         # noqa: E402
+import paper_figures                                                           # noqa: E402
 
 SEED = 11                                   # the run reported in Section 8.2
 TREATMENT, OUTCOME = "e401", "net_tfa"
@@ -115,156 +116,24 @@ def check_spectrum(result: dict, tol: float = 1e-8):
 
 
 # ═════════════════════════════════════════════════════════════════════════════
-#  Figures 1-3
+#  Figures 4-6
 # ═════════════════════════════════════════════════════════════════════════════
 
-def _save(fig, save_dir, stem):
-    import matplotlib.pyplot as plt
-    if not save_dir:
-        plt.show()
-        return
-    os.makedirs(save_dir, exist_ok=True)
-    for ext in ("pdf", "png"):
-        path = os.path.join(save_dir, f"{stem}.{ext}")
-        fig.savefig(path, dpi=200)
-        print(f"  figure saved -> {path}")
-    plt.close(fig)
-
-
-def plot_dag(result: dict, save_dir=None, stem="dag-401k", figsize=(11, 8.5), spread=1.2,
-             legend_fontsize=12, legend_anchor=("upper right", (1.0, 1.0))):
-    """Figure 4: estimated DAG over V* with A_stab edge labels.  Contracted
-    nodes and their edges are drawn in tomato.  legend_anchor = (loc, (x, y))
-    places the legend at (x, y) in the coordinates of the layout; the default
-    puts it in the empty space to the right of age, above inc."""
-    import networkx as nx
-    import matplotlib.pyplot as plt
-    import matplotlib.patches as mpatches
-    from matplotlib.lines import Line2D
-
-    A, names = result["adjacency"], result["node_names"]
-    merged = set(result["resolution"].merged_nodes())
-    m = A.shape[0]
-    G = nx.DiGraph()
-    G.add_nodes_from(range(m))
-    G.add_weighted_edges_from((i, j, A[i, j]) for i in range(m) for j in range(m) if A[i, j] > 0)
-    isolated = [i for i in range(m) if G.degree(i) == 0]
-    if not isolated:
-        pos = nx.spring_layout(G, seed=42, k=spread)
-    else:
-        # lay out the connected part, then put isolated nodes in a row beneath it
-        core = G.subgraph([i for i in range(m) if i not in isolated])
-        pos = nx.spring_layout(core, seed=42, k=spread, iterations=300)
-        ys = [p[1] for p in pos.values()]
-        y0 = min(ys) - 0.25 * (max(ys) - min(ys) + 1e-9)
-        xs = np.linspace(-0.9, 0.9, len(isolated)) if len(isolated) > 1 else [0.0]
-        pos.update({i: np.array([x, y0]) for i, x in zip(isolated, xs)})
-
-    def wrap(name, per_line=2):
-        parts = name.split("/")
-        return "/\n".join("/".join(parts[i:i + per_line]) for i in range(0, len(parts), per_line))
-
-    labels = {i: wrap(nm) for i, nm in enumerate(names)}
-    # node_size is the marker area in pt^2: size each node so that its label fits
-    diam = [max(39.0, 5.4 * max(len(t) for t in labels[i].split("\n")) + 14,
-                11.0 * (labels[i].count("\n") + 1) + 16) for i in range(m)]
-    sizes = [dm ** 2 for dm in diam]
-    special = [(u, v) for u, v in G.edges() if u in merged or v in merged]
-    normal = [e for e in G.edges() if e not in special]
-
-    fig, ax = plt.subplots(figsize=figsize)
-    nx.draw_networkx_nodes(G, pos, ax=ax, node_size=sizes,
-                           node_color=["tomato" if i in merged else "steelblue" for i in range(m)])
-    nx.draw_networkx_labels(G, pos, ax=ax, labels=labels, font_size=9, font_color="white")
-    common = dict(ax=ax, arrows=True, arrowsize=20, width=1.5, node_size=sizes)
-    nx.draw_networkx_edges(G, pos, edgelist=normal, edge_color="gray", **common)
-    nx.draw_networkx_edges(G, pos, edgelist=special, edge_color="tomato", style="dashed", **common)
-    nx.draw_networkx_edge_labels(G, pos, ax=ax, font_size=8,
-                                 edge_labels={(u, v): f"{d['weight']:.2f}"
-                                              for u, v, d in G.edges(data=True)})
-    handles = [mpatches.Patch(color="steelblue", label="Normal node"),
-               Line2D([0], [0], color="gray", label="Normal edge")]
-    if merged:   # legend entries for contracted nodes only when there are any
-        handles[1:1] = [mpatches.Patch(color="tomato", label="Contracted node (merged)")]
-        handles.append(Line2D([0], [0], color="tomato", ls="--", label="Contracted-node edge"))
-    if legend_anchor is None:
-        ax.legend(handles=handles, loc="best", fontsize=legend_fontsize, frameon=True)
-    else:
-        loc, xy = legend_anchor
-        ax.legend(handles=handles, loc=loc, bbox_to_anchor=xy, bbox_transform=ax.transData,
-                  fontsize=legend_fontsize, frameon=True, borderaxespad=0.0)
-    ax.margins(0.12)
-    ax.axis("off")
-    fig.tight_layout()
-    _save(fig, save_dir, stem)
+def plot_dag(result: dict, save_dir=None, stem="dag-401k"):
+    """Figure 4: estimated DAG over V* with A_stab edge weights, at column width,
+    rounded-box nodes, legend at the top right."""
+    paper_figures.plot_dag(result, save_dir, stem, spring_k=1.2, width_in=paper_figures.COLUMN_WIDTH_IN,
+                           height_in=3.5, legend_loc="upper right", node_shape="box")
 
 
 def plot_spectral(result: dict, save_dir=None, stem="spectral_401k"):
-    """Figure 5: eigenvalue spectrum and spectral gaps of the Chung Laplacian
-    on V*, with the largest non-trivial gap marked by K_hat, and the
-    Silhouette score against k."""
-    import matplotlib.pyplot as plt
-    from matplotlib.ticker import MaxNLocator
-
-    eig = np.asarray(result["eigenvalues"])
-    gaps = np.diff(eig)
-    K_hat = result["K_hat"]
-    diag = result["diagnostics"]
-    sil = diag["sil_scores"]
-    ks = sorted(sil)
-
-    style = {
-        "font.family": "serif", "font.serif": ["Liberation Serif", "Times New Roman", "DejaVu Serif"],
-        "mathtext.fontset": "stix", "pdf.fonttype": 42,
-        "axes.linewidth": 1.2, "xtick.major.width": 1.2, "ytick.major.width": 1.2,
-        "xtick.labelsize": 15, "ytick.labelsize": 15,
-        "axes.labelsize": 18, "axes.titlesize": 20, "legend.fontsize": 15,
-        "grid.color": "#c8c8c8", "grid.linewidth": 0.9,
-    }
-    kw = dict(lw=2.4, marker="o", ms=8)
-    with plt.rc_context(style):
-        fig, ax = plt.subplots(1, 3, figsize=(15.55, 3.66))
-        ax[0].plot(np.arange(len(eig)), eig, color="#1f77b4", **kw)
-        ax[0].set(title="Eigenvalue Spectrum", xlabel="Index", ylabel="Eigenvalue")
-        ax[0].yaxis.set_major_locator(MaxNLocator(4))
-
-        ax[1].plot(np.arange(len(gaps)), gaps, color="#e8492b", **kw)
-        ax[1].axvline(K_hat - 1, color="navy", ls="--", lw=2.2,
-                      label=rf"$\hat{{K}} = {K_hat}$ (non-trivial)")
-        ax[1].set(title="Spectral Gaps", xlabel="Index", ylabel="Gap")
-        ax[1].legend(loc="upper center")
-
-        ax[2].plot(ks, [sil[k] for k in ks], color="#1f77b4", **kw)
-        ax[2].set(title="Silhouette Score", xlabel=r"$k$", ylabel="Silhouette score")
-
-        for a in ax:
-            a.grid(True)
-            a.xaxis.set_major_locator(MaxNLocator(integer=True))
-        fig.tight_layout()
-        _save(fig, save_dir, stem)
+    """Figure 5: eigenvalues, spectral gaps (dashed line at j = K_hat) and Silhouette scores."""
+    paper_figures.plot_spectral(result, save_dir, stem)
 
 
 def plot_tsne(X: np.ndarray, clusters: np.ndarray, seed=SEED, save_dir=None, stem="tsne-401k"):
-    """Figure 6: t-SNE of the standardized data coloured by CaSPECT cluster
-    (Cluster 1 dark blue, Cluster 2 cyan)."""
-    import matplotlib.pyplot as plt
-    from sklearn.manifold import TSNE
-    from sklearn.preprocessing import StandardScaler
-
-    X2 = TSNE(n_components=2, perplexity=min(30, len(X) - 1),
-              random_state=seed).fit_transform(StandardScaler().fit_transform(X))
-    palette = ["#1f77b4", "#17becf", "#ff7f0e", "#2ca02c", "#9467bd",
-               "#d62728", "#8c564b", "#e377c2", "#7f7f7f"]
-    fig, ax = plt.subplots(figsize=(7, 5))
-    for c in sorted(np.unique(clusters)):
-        msk = clusters == c
-        ax.scatter(X2[msk, 0], X2[msk, 1], s=12, alpha=0.75, color=palette[c % len(palette)],
-                   label=f"Cluster {c + 1} (N = {msk.sum():,})")
-    ax.set(xlabel="dim 1", ylabel="dim 2")
-    if len(np.unique(clusters)) > 2:
-        ax.legend(loc="best", fontsize=8, markerscale=1.5, frameon=True)
-    fig.tight_layout()
-    _save(fig, save_dir, stem)
+    """Figure 6: t-SNE of the standardized data coloured by CaSPECT cluster."""
+    paper_figures.plot_tsne(X, clusters, seed, save_dir, stem)
 
 
 # ═════════════════════════════════════════════════════════════════════════════

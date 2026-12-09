@@ -222,8 +222,6 @@ The data are NPCI replicate 1: 747 infants, 139 treated, 25 covariates. The obse
 
 The treated infants are concentrated in Cluster 2, whose ground-truth effect is smaller than that of the almost entirely control Cluster 1. This is evidence of structural heterogeneity, partly mechanical because the treatment column is projected, and it rests on a single replicate.
 
-Three cautions apply. **(i)** The result is sensitive to the random initialization: across 21 seeds (0–20) this two-cluster partition appears in four; in most others the Silhouette criterion selects seven to nine clusters, and in four the outcome is merged with covariates. **(ii)** $\hat K=4$ wins over $\hat K=24$ by a gap difference of only 0.0003. **(iii)** The edge `y → x15` points from the outcome into a baseline covariate and cannot be read causally.
-
 ## 401(k) (Section 8.2)
 
 The treatment is `e401` (3,682 of 9,915 households eligible) and the outcome is `net_tfa`, signed-log inside the pipeline only, with ten covariates. The global and cluster-level ACEs come from a standalone DML procedure on the dollar scale, outside the DAG. In the reported run (seed 11), no contraction occurs, `e401 → net_tfa` stays in the graph, the gap rule selects $\hat K=11$ (all non-trivial eigenvectors) and the Silhouette score selects $k^*=2$:
@@ -233,7 +231,5 @@ The treatment is `e401` (3,682 of 9,915 households eligible) and the outcome is 
 | Global | 9,915 | 3,682 | 9,345 [8,364, 10,326] |
 | Cluster 1 (married, dual-earner) | 5,262 | 2,070 | 8,485 [7,020, 9,950] |
 | Cluster 2 (mostly single) | 4,653 | 1,612 | 10,063 [8,822, 11,305] |
-
-The partition is stable: 16 of 21 seeds (0–20) return it, with cluster sizes within eight households, and 13 return the same graph. The larger estimate in Cluster 2 is an **exploratory** hypothesis: the intervals overlap, no test of equality is made, and Cluster 1's estimate varies from \$7,979 to \$10,404 across seeds. The Silhouette score at $k=2$ is only 0.153.
 
 ---

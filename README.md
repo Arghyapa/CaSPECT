@@ -123,7 +123,6 @@ The defaults are the configuration used throughout the paper (Table 3):
     ├── caspect.py          the CaSPECT pipeline (Algorithm 1) and quick-look plots
     ├── simulation_full.py  simulation study and ablation (Section 6: Tables 4-7)
     ├── analysis_utils.py   shared command-line options and reporting for the case studies
-    ├── paper_figures.py    Figures 1-6, drawn at their printed size
     ├── ihdp.py             Section 8.1 (Tables 9-11, Figures 1-3)
     └── 401k.py             Section 8.2 (Tables 12-14, Figures 4-6)
 ```

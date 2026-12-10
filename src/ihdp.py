@@ -11,16 +11,15 @@ import pandas as pd
 from scipy import stats
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from analysis_utils import (DATA_DIR, ace_table, cluster_sizes, common_parser,  # noqa: E402
+from analysis_utils import (DATA_DIR, ace_table, cluster_sizes, common_parser,  
                             header, pipeline_kwargs, profiles, report_structure, section)
-from caspect import caspect                                                     # noqa: E402
-import paper_figures                                                           # noqa: E402
+from caspect import caspect                                                    
+import paper_figures                                                           
 
-SEED = 11                                   # the run reported in Section 8.1
+SEED = 11                                   
 TREATMENT, OUTCOME = "treat", "y"
 COVARIATES = [f"x{i}" for i in range(1, 26)]
 TEMPORAL_TIERS = [COVARIATES, [TREATMENT], [OUTCOME]]
-# the six covariates with the largest standardized difference between the clusters (Table 10)
 TABLE10_COLUMNS = ["x15", "x6", "x9", "x13", "x24", "x16", TREATMENT, OUTCOME]
 
 
@@ -61,8 +60,6 @@ def check_spectrum(result: dict, tol: float = 1e-8):
 # ═════════════════════════════════════════════════════════════════════════════
 
 def plot_dag(result: dict, save_dir=None, stem="dag-ihdp"):
-    """Figure 1: estimated DAG over V* with A_stab edge weights, at text width,
-    circular nodes, legend at the top left."""
     paper_figures.plot_dag(result, save_dir, stem, spring_k=0.9, width_in=paper_figures.TEXT_WIDTH_IN,
                            height_in=4.4, legend_loc="upper left", node_shape="circle")
 
@@ -77,7 +74,6 @@ def plot_tsne(X: np.ndarray, clusters: np.ndarray, seed=SEED, save_dir=None, ste
     paper_figures.plot_tsne(X, clusters, seed, save_dir, stem)
 
 
-# ═════════════════════════════════════════════════════════════════════════════
 
 def main(argv=None):
     ap = common_parser(__doc__, default_fig_dir="figures/ihdp")

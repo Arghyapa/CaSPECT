@@ -55,7 +55,7 @@ CaSPECT should be useful when the treatment-relevant structure among the units i
 
 * For each directed edge $u\to v$, the backdoor set $\mathbf W_{uv}$ is read off $\hat G$ (the parents of $u$'s node). A RESET test at level $\alpha_{\mathrm{RESET}}$ routes the edge either to **OLS** (the coefficient on $u$ in the regression of $v$ on $u$ and $\mathbf W_{uv}$) or to **DML** with $n_{\mathrm{fold}}$-fold cross-fitting and GAM or random-forest nuisances:
 
-  $$\hat\tau^{\mathrm{DML}}_{u\rightsquigarrow v} = \frac{\sum_i \tilde R^u_i\tilde R^v_i}{\sum_i(\tilde R^u_i)^2},\qquad \hat A_{uv} = |\hat\tau_{u\rightsquigarrow v}| .$$
+  $$\hat\tau^{\mathrm{DML}}_{u\rightarrow v} = \frac{\sum_i \tilde R^u_i\tilde R^v_i}{\sum_i(\tilde R^u_i)^2},\qquad \hat A_{uv} = |\hat\tau_{u\rightarrow v}| .$$
 
 * Stability weighting: $\hat A^{\mathrm{stab}}_{uv} = f_{uv}\,\hat A_{uv}$.
 * **Merged nodes:** $\hat A^{\mathrm{stab}}_{N_S w} = |S|^{-1}\sum_{u\in S}\hat A^{\mathrm{stab}}_{uw}$ and $\hat A^{\mathrm{stab}}_{w N_S} = |S|^{-1}\sum_{u\in S}\hat A^{\mathrm{stab}}_{wu}$, where an absent edge counts as 0.

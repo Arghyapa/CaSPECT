@@ -1,6 +1,6 @@
 # CaSPECT: Causal Graph-Informed Subgroup Discovery via Directed Spectral Clustering
 
-CaSPECT is a spectral clustering framework in which the representation of the units is derived from an **estimated causal graph over the variables** rather than from the geometry of the raw covariates. The resulting embedding is a *fixed linear map of the standardized variables whose loadings are determined by the causal topology*. CaSPECT is therefore a method for causal-graph-informed dimension reduction and subgroup discovery. It does **not** cluster unit-level counterfactual contrasts.
+CaSPECT is a spectral clustering framework in which the representation of the units is derived from an **estimated causal graph over the variables** rather than from the geometry of the raw covariates. The resulting embedding is a *fixed linear map of the standardized variables, with loadings determined by the causal topology*. CaSPECT is therefore a method for causal-graph-informed dimension reduction and subgroup discovery. It does **not** cluster unit-level counterfactual contrasts.
 
 ---
 
@@ -213,7 +213,7 @@ All methods share the $k$-selection rule, the DML estimator and the matching. Th
 
 ## IHDP (Section 8.1)
 
-The data are NPCI replicate 1: 747 infants, 139 treated, 25 covariates. The observed outcome takes negative values, so it is shifted to be positive and Box-Cox transformed ($\hat\lambda=0.136$); the pipeline runs on $q=27$ variables. In the reported run (seed 11), contraction merges `x11/x12` and `x22/x23`, the gap rule selects $\hat K=4$ and the Silhouette score selects $k^*=2$:
+The data are NPCI replicate 1: 747 infants, 139 treated, 25 covariates. The observed outcome takes negative values, so it is shifted to be positive and Box-Cox transformed ($\hat\lambda=0.136$); the pipeline runs on $q=27$ variables. In the reported run, contraction merges `x11/x12` and `x22/x23`, the gap rule selects $\hat K=4$ and the Silhouette score selects $k^*=2$:
 
 | Sample | $N_1$ | $N_0$ | Naive ACE (Box-Cox) | Ground truth $\bar\tau$ (raw) |
 |---|---|---|---|---|
@@ -225,7 +225,7 @@ The treated infants are concentrated in Cluster 2, whose ground-truth effect is 
 
 ## 401(k) (Section 8.2)
 
-The treatment is `e401` (3,682 of 9,915 households eligible) and the outcome is `net_tfa`, signed-log inside the pipeline only, with ten covariates. The global and cluster-level ACEs come from a standalone DML procedure on the dollar scale, outside the DAG. In the reported run (seed 11), no contraction occurs, `e401 → net_tfa` stays in the graph, the gap rule selects $\hat K=11$ (all non-trivial eigenvectors) and the Silhouette score selects $k^*=2$:
+The treatment is `e401` (3,682 of 9,915 households eligible) and the outcome is `net_tfa`, signed-log inside the pipeline only, with ten covariates. The global and cluster-level ACEs come from a standalone DML procedure on the dollar scale, outside the DAG. In the reported run, no contraction occurs, `e401 → net_tfa` stays in the graph, the gap rule selects $\hat K=11$ (all non-trivial eigenvectors) and the Silhouette score selects $k^*=2$:
 
 | Sample | $N$ | Eligible | DML ACE (\$), 95% CI |
 |---|---|---|---|

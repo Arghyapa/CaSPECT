@@ -1,5 +1,35 @@
 """
 CaSPECT on IHDP, NPCI replicate 1 (Section 8.1 of the paper).
+
+Data: datasets/ihdp.csv has no header line.  Its columns are treatment,
+y_factual, y_cfactual, mu0, mu1 and the 25 covariates x1..x25: 747 infants,
+139 of them treated.  The observed outcome takes negative values, so it is
+shifted to be positive and then Box-Cox transformed (lambda_hat = 0.136).  The
+pipeline runs on x1..x25, treat and the transformed outcome y (q = 27).
+
+Settings (the defaults of this script, as reported in the paper):
+  * hyperparameters of Table 3 (B = 100, theta = 0.55, gamma = 0.15,
+    w_max = 0.20, ...);
+  * no background knowledge;
+  * k selected by the Silhouette score;
+  * random seed 11.  The seed drives the bootstrap, DirectLiNGAM,
+    cross-fitting, k-means and t-SNE steps.  The IHDP graph and partition
+    depend strongly on it: the two-cluster partition analysed in the paper
+    is returned in four of 21 random initializations (seeds 0-20).
+
+Output, matching the paper:
+  * Spectral choices (K_hat = 4, k* = 2) and the full edge list of G_hat,
+    from which Table 9 is taken;
+  * cluster sizes and the profiles of Table 10;
+  * Table 11: the naive within-cluster ACE on the Box-Cox scale (Welch) and
+    the ground-truth cluster effects mean(mu1 - mu0) on the raw scale;
+  * Figures 1-3 as PDF and PNG: dag-ihdp, spectral-ihdp, tsne-ihdp.
+
+Run from the src/ folder of the repository:
+
+    python ihdp.py                 # reproduces Section 8.1 (seed 11)
+    python ihdp.py --no-plots      # tables only
+    python ihdp.py --seed 0        # another random initialization
 """
 
 import os
@@ -11,15 +41,16 @@ import pandas as pd
 from scipy import stats
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from analysis_utils import (DATA_DIR, ace_table, cluster_sizes, common_parser,  
+from analysis_utils import (DATA_DIR, ace_table, cluster_sizes, common_parser,  # noqa: E402
                             header, pipeline_kwargs, profiles, report_structure, section)
-from caspect import caspect                                                    
-import paper_figures                                                           
+from caspect import caspect                                                     # noqa: E402
+import paper_figures                                                           # noqa: E402
 
-SEED = 11                                   
+SEED = 11                                   # the run reported in Section 8.1
 TREATMENT, OUTCOME = "treat", "y"
 COVARIATES = [f"x{i}" for i in range(1, 26)]
 TEMPORAL_TIERS = [COVARIATES, [TREATMENT], [OUTCOME]]
+# the six covariates with the largest standardized difference between the clusters (Table 10)
 TABLE10_COLUMNS = ["x15", "x6", "x9", "x13", "x24", "x16", TREATMENT, OUTCOME]
 
 
@@ -60,8 +91,10 @@ def check_spectrum(result: dict, tol: float = 1e-8):
 # ═════════════════════════════════════════════════════════════════════════════
 
 def plot_dag(result: dict, save_dir=None, stem="dag-ihdp"):
+    """Figure 1: estimated DAG over V* with A_stab edge weights, at text width,
+    rounded-box nodes as in Figure 4, legend at the top left."""
     paper_figures.plot_dag(result, save_dir, stem, spring_k=0.9, width_in=paper_figures.TEXT_WIDTH_IN,
-                           height_in=4.4, legend_loc="upper left", node_shape="circle")
+                           height_in=4.4, legend_loc="upper left", node_shape="box")
 
 
 def plot_spectral(result: dict, save_dir=None, stem="spectral-ihdp"):
@@ -74,6 +107,7 @@ def plot_tsne(X: np.ndarray, clusters: np.ndarray, seed=SEED, save_dir=None, ste
     paper_figures.plot_tsne(X, clusters, seed, save_dir, stem)
 
 
+# ═════════════════════════════════════════════════════════════════════════════
 
 def main(argv=None):
     ap = common_parser(__doc__, default_fig_dir="figures/ihdp")

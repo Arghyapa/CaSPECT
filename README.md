@@ -6,23 +6,24 @@ CaSPECT is a spectral clustering framework in which the representation of the un
 
 ## Table of Contents
 
-* [Overview](#-overview)
-* [Method](#-method)
-* [Hyperparameters](#-hyperparameters)
-* [Repository Structure](#-repository-structure)
-* [Installation](#️-installation)
-* [Usage](#-usage)
-* [Experiments](#-experiments)
+* [Overview](#overview)
+* [Method](#method)
+* [Hyperparameters](#hyperparameters)
+* [Repository Structure](#repository-structure)
+* [Installation](#installation)
+* [Usage](#usage)
+* [Experiments](#experiments)
+
 ---
 
 # Overview
 
-Given observational data on covariates, a treatment $Z$ and an outcome $Y$, CaSPECT builds a low-dimensional representation of the units whose directions are chosen by the estimated causal mechanism. Principal components choose directions by marginal variance, and kernel spectral clustering by isotropic similarity. CaSPECT then partitions the units in that representation.
+Given observational data on covariates, a treatment $`Z`$ and an outcome $`Y`$, CaSPECT builds a low-dimensional representation of the units whose directions are chosen by the estimated causal mechanism. Principal components choose directions by marginal variance, and kernel spectral clustering by isotropic similarity. CaSPECT then partitions the units in that representation.
 
 1. **DAG formation.** The skeleton is recovered with a bootstrap-stabilized PC algorithm. Edge directions are set by the **Orientation Validation Score (OVS)**, which combines PC bootstrap evidence with DirectLiNGAM. Edges the OVS cannot orient go through a resolution hierarchy that ends in edge contraction.
 2. **Edge weights.** Each directed edge is weighted by the magnitude of its backdoor-identified average causal effect (the *total* effect), estimated by OLS or by double machine learning (DML). The weight is then multiplied by its bootstrap inclusion frequency.
 3. **Laplacian.** A PageRank-teleported transition matrix and **Chung's directed Laplacian** provide a spectral basis.
-4. **Clustering.** The standardized data are projected onto the leading non-trivial eigenvectors, and $k$-means is applied.
+4. **Clustering.** The standardized data are projected onto the leading non-trivial eigenvectors, and $`k`$-means is applied.
 
 CaSPECT should be useful when the treatment-relevant structure among the units is aligned with directions of strong causal propagation in the graph. One example is the household-structure split in the 401(k) analysis, where the covariates that separate the subgroups (marital status, two-earner status, family size) are strong causes in the graph. It should not be expected to outperform methods that cluster estimated effect functions when the heterogeneity is confined to the treatment–outcome edge and is invisible in the variable-level graph.
 
@@ -32,51 +33,69 @@ CaSPECT should be useful when the treatment-relevant structure among the units i
 
 ### Step 1: DAG formation
 
-* Run PC at level $\alpha_n$ to get a CPDAG, then re-run PC on $B$ bootstrap resamples. Record the inclusion frequency $f_{uv}$ (the fraction of resamples in which $u$ and $v$ are adjacent; $f_{uv}=f_{vu}$) and the orientation frequency $f^{\to}_{uv}$ (the fraction in which $u\to v$ is returned). A resample that returns the edge undirected counts towards neither direction. Only edges with $f_{uv}\ge\theta$ enter the stable skeleton $\hat{\mathcal S}$.
-* A per-variable Jarque–Bera test ($\alpha_{\mathrm{JB}}$) on OLS residuals gives $n_{\mathrm{NG}}$, the number of variables that reject Gaussianity. The LiNGAM weight is
+* Run PC at level $`\alpha_n`$ to get a CPDAG, then re-run PC on $`B`$ bootstrap resamples. Record the inclusion frequency $`f_{uv}`$ (the fraction of resamples in which $`u`$ and $`v`$ are adjacent; $`f_{uv}=f_{vu}`$) and the orientation frequency $`f^{\to}_{uv}`$ (the fraction in which $`u\to v`$ is returned). A resample that returns the edge undirected counts towards neither direction. Only edges with $`f_{uv}\ge\theta`$ enter the stable skeleton $`\hat{\mathcal S}`$.
+* A per-variable Jarque–Bera test ($`\alpha_{\mathrm{JB}}`$) on OLS residuals gives $`n_{\mathrm{NG}}`$, the number of variables that reject Gaussianity. The LiNGAM weight is
 
-  $$w_L = \frac{n_{\mathrm{NG}}}{q}w_{\max},\qquad w_{\mathrm{PC}} = 1-w_L .$$
+  ```math
+  w_L = \frac{n_{\mathrm{NG}}}{q}w_{\max},\qquad w_{\mathrm{PC}} = 1-w_L .
+  ```
 
-* **Orientation Validation Score** (Eq. 2), for each edge in $\hat{\mathcal S}$:
+* **Orientation Validation Score** (Eq. 2), for each edge in $`\hat{\mathcal S}`$:
 
-```math
-\mathrm{OVS}_{uv} = w_{\mathrm{PC}}\, f_{uv}\, e^{\mathrm{PC}}_{uv} + w_L\, e^{L}_{uv}, \qquad e^{\mathrm{PC}}_{uv} = \rho_{uv}-\rho_{vu}, \qquad e^{L}_{uv} = \mathrm{sign}\big(\lvert\hat{B}^{L}_{uv}\rvert-\lvert\hat{B}^{L}_{vu}\rvert\big)
-```
+  ```math
+  \begin{aligned}
+  \mathrm{OVS}_{uv} &= w_{\mathrm{PC}}\, f_{uv}\, e^{\mathrm{PC}}_{uv} + w_L\, e^{L}_{uv},\\
+  e^{\mathrm{PC}}_{uv} &= \rho_{uv}-\rho_{vu},\\
+  e^{L}_{uv} &= \mathrm{sign}\big(\lvert\hat{B}^{L}_{uv}\rvert-\lvert\hat{B}^{L}_{vu}\rvert\big).
+  \end{aligned}
+  ```
 
-  where $\rho_{uv}=f^{\to}_{uv}/f_{uv}$ and $\hat B^{L}_{uv}$ is the DirectLiNGAM coefficient of $u$ in the structural equation of $v$. The LiNGAM term compares **magnitudes**, because the coefficients are signed. Orient $u\to v$ if $\mathrm{OVS}_{uv}>\gamma$, orient $v\to u$ if $\mathrm{OVS}_{uv}<-\gamma$, and otherwise pass the edge on.
-* **Resolution hierarchy** for $|\mathrm{OVS}_{uv}|\le\gamma$, with acyclicity checked after each step:
+  where $`\rho_{uv}=f^{\to}_{uv}/f_{uv}`$ and $`\hat B^{L}_{uv}`$ is the DirectLiNGAM coefficient of $`u`$ in the structural equation of $`v`$. The LiNGAM term compares **magnitudes**, because the coefficients are signed. Orient $`u\to v`$ if $`\mathrm{OVS}_{uv}>\gamma`$, orient $`v\to u`$ if $`\mathrm{OVS}_{uv}<-\gamma`$, and otherwise pass the edge on.
+* **Resolution hierarchy** for $`\lvert \mathrm{OVS}_{uv}\rvert \le\gamma`$, with acyclicity checked after each step:
   1. *Acyclicity filter.* If exactly one orientation is cycle-free, use it.
   2. *Meek rules.* All four propagation rules, applied exhaustively.
   3. *Domain or temporal ordering* (`domain_order`).
-  4. *Edge contraction.* Merge $u$ and $v$ into a node $N_S$, labelled by its members (e.g. `x11/x12` in the IHDP analysis).
+  4. *Edge contraction.* Merge $`u`$ and $`v`$ into a node $`N_S`$, labelled by its members (e.g. `x11/x12` in the IHDP analysis).
 * **Optional tiered background knowledge** (`tiers`, not used in the paper's analyses): ordered groups of variables, e.g. `[covariates], [treatment], [outcome]`. An edge between two tiers is oriented from the earlier tier to the later one *before* the resolution hierarchy, overriding the OVS; edges within a tier are oriented as above. This removes edges that point against the temporal order, such as edges from the outcome into a baseline covariate.
 
 ### Step 2: Causal edge weights
 
-* For each directed edge $u\to v$, the backdoor set $\mathbf W_{uv}$ is read off $\hat G$ (the parents of $u$'s node). A RESET test at level $\alpha_{\mathrm{RESET}}$ routes the edge either to **OLS** (the coefficient on $u$ in the regression of $v$ on $u$ and $\mathbf W_{uv}$) or to **DML** with $n_{\mathrm{fold}}$-fold cross-fitting and GAM or random-forest nuisances:
+* For each directed edge $`u\to v`$, the backdoor set $`\mathbf W_{uv}`$ is read off $`\hat G`$ (the parents of $`u`$'s node). A RESET test at level $`\alpha_{\mathrm{RESET}}`$ routes the edge either to **OLS** (the coefficient on $`u`$ in the regression of $`v`$ on $`u`$ and $`\mathbf W_{uv}`$) or to **DML** with $`n_{\mathrm{fold}}`$-fold cross-fitting and GAM or random-forest nuisances:
 
-  $$\hat\tau^{\mathrm{DML}}_{u\rightarrow v} = \frac{\sum_i \tilde R^u_i\tilde R^v_i}{\sum_i(\tilde R^u_i)^2},\qquad \hat A_{uv} = |\hat\tau_{u\rightarrow v}| .$$
+  ```math
+  \hat\tau^{\mathrm{DML}}_{u\rightarrow v} = \frac{\sum_i \tilde R^u_i\tilde R^v_i}{\sum_i(\tilde R^u_i)^2},\qquad \hat A_{uv} = \lvert \hat\tau_{u\rightarrow v}\rvert  .
+  ```
 
-* Stability weighting: $\hat A^{\mathrm{stab}}_{uv} = f_{uv}\,\hat A_{uv}$.
-* **Merged nodes:** $\hat A^{\mathrm{stab}}_{N_S w} = |S|^{-1}\sum_{u\in S}\hat A^{\mathrm{stab}}_{uw}$ and $\hat A^{\mathrm{stab}}_{w N_S} = |S|^{-1}\sum_{u\in S}\hat A^{\mathrm{stab}}_{wu}$, where an absent edge counts as 0.
+* Stability weighting: $`\hat A^{\mathrm{stab}}_{uv} = f_{uv}\,\hat A_{uv}`$.
+* **Merged nodes:** $`\hat A^{\mathrm{stab}}_{N_S w} = \lvert S\rvert ^{-1}\sum_{u\in S}\hat A^{\mathrm{stab}}_{uw}`$ and $`\hat A^{\mathrm{stab}}_{w N_S} = \lvert S\rvert ^{-1}\sum_{u\in S}\hat A^{\mathrm{stab}}_{wu}`$, where an absent edge counts as 0.
 
 ### Step 3: Chung Laplacian and spectral decomposition
 
-$$\hat P = (1-\alpha_{\mathrm{PR}})\,\hat D^{-1}\hat{\mathbf A}^{\mathrm{stab}} + \frac{\alpha_{\mathrm{PR}}}{|\mathbf V^*|}\mathbf 1\mathbf 1^{\top}\quad\text{(Eq. 4, dangling rows of } \hat D^{-1}\hat{\mathbf A}^{\mathrm{stab}}\text{ replaced by the uniform row)}$$
+```math
+\hat P = (1-\alpha_{\mathrm{PR}})\,\hat D^{-1}\hat{\mathbf A}^{\mathrm{stab}} + \frac{\alpha_{\mathrm{PR}}}{\lvert \mathbf V^*\rvert}\,\mathbf 1\mathbf 1^{\top}\qquad\text{(Eq. 4)}
+```
 
-$$\hat L = \mathbf I - \tfrac12\big(\hat\Pi^{1/2}\hat P\,\hat\Pi^{-1/2} + \hat\Pi^{-1/2}\hat P^{\top}\hat\Pi^{1/2}\big),\qquad \hat\Pi=\mathrm{diag}(\hat\pi)\quad\text{(Eq. 5)}$$
+Dangling rows of $`\hat D^{-1}\hat{\mathbf A}^{\mathrm{stab}}`$ (sinks, such as the outcome) are replaced by the uniform row.
 
-$\hat L$ is symmetric and positive semi-definite, with $\hat\lambda_1=0$ and $\hat{\boldsymbol\varphi}_1\propto\hat\pi^{1/2}$. The embedding dimension is the index of the largest *non-trivial* gap,
+```math
+\hat L = \mathbf I - \tfrac12\big(\hat\Pi^{1/2}\hat P\,\hat\Pi^{-1/2} + \hat\Pi^{-1/2}\hat P^{\top}\hat\Pi^{1/2}\big),\qquad \hat\Pi=\mathrm{diag}(\hat\pi)\quad\text{(Eq. 5)}
+```
 
-$$\hat K = \arg\max_{2\le j\le |\mathbf V^*|-1}(\hat\lambda_{j+1}-\hat\lambda_j),\qquad \hat{\boldsymbol\Phi}_{\hat K} = [\hat{\boldsymbol\varphi}_2,\dots,\hat{\boldsymbol\varphi}_{\hat K+1}] .$$
+$`\hat L`$ is symmetric and positive semi-definite, with $`\hat\lambda_1=0`$ and $`\hat{\boldsymbol\varphi}_1\propto\hat\pi^{1/2}`$. The embedding dimension is the index of the largest *non-trivial* gap,
 
-Indices start at 1, here and in Figures 2 and 5, where the gap $\hat\lambda_{j+1}-\hat\lambda_j$ is plotted at $j$ and the dashed line marks $j=\hat K$. The rule is a heuristic, and $\hat K$ is an embedding dimension, not a number of communities. Because the trivial eigenvector $\hat{\boldsymbol\varphi}_1$ is dropped, the last retained eigenvector $\hat{\boldsymbol\varphi}_{\hat K+1}$ lies above the selected gap, so that gap does not separate the retained eigenvectors from the discarded ones. The selected gap makes $\hat K$ consistent (Assumption 6); the stability of $\hat{\boldsymbol\Phi}_{\hat K}$ rests on the gap above it, $\lambda_{\hat K+2}-\lambda_{\hat K+1}$, which is taken as $+\infty$ when $\hat K=|\mathbf V^*|-1$ (as on 401(k)). The number of clusters $k^*$ is chosen separately, in Step 4.
+```math
+\hat K = \arg\max_{2\le j\le \lvert \mathbf V^*\rvert -1}(\hat\lambda_{j+1}-\hat\lambda_j),\qquad \hat{\boldsymbol\Phi}_{\hat K} = [\hat{\boldsymbol\varphi}_2,\dots,\hat{\boldsymbol\varphi}_{\hat K+1}] .
+```
+
+Indices start at 1, here and in Figures 2 and 5, where the gap $`\hat\lambda_{j+1}-\hat\lambda_j`$ is plotted at $`j`$ and the dashed line marks $`j=\hat K`$. The rule is a heuristic, and $`\hat K`$ is an embedding dimension, not a number of communities. Because the trivial eigenvector $`\hat{\boldsymbol\varphi}_1`$ is dropped, the last retained eigenvector $`\hat{\boldsymbol\varphi}_{\hat K+1}`$ lies above the selected gap, so that gap does not separate the retained eigenvectors from the discarded ones. The selected gap makes $`\hat K`$ consistent (Assumption 6); the stability of $`\hat{\boldsymbol\Phi}_{\hat K}`$ rests on the gap above it, $`\lambda_{\hat K+2}-\lambda_{\hat K+1}`$, which is taken as $`+\infty`$ when $`\hat K=\lvert \mathbf V^*\rvert -1`$ (as on 401(k)). The number of clusters $`k^*`$ is chosen separately, in Step 4.
 
 ### Step 4: Causal spectral embedding and clustering
 
-$$\tilde{\mathbf X} = \mathbf X^{\mathrm{std}}\,\hat{\boldsymbol\Phi}_{\hat K}\in\mathbb R^{n\times\hat K}\quad\text{(Eq. 7)},$$
+```math
+\tilde{\mathbf X} = \mathbf X^{\mathrm{std}}\,\hat{\boldsymbol\Phi}_{\hat K}\in\mathbb R^{n\times\hat K}\quad\text{(Eq. 7)},
+```
 
-where $\mathbf X^{\mathrm{std}}$ has one standardized column per element of $\mathbf V^*$; a merged node is the element-wise average of its members' standardized columns. $k$-means is run for $k\in\{2,\dots,k_{\max}\}$. $k^*$ maximizes the Silhouette score, and the Gap statistic is reported alongside.
+where $`\mathbf X^{\mathrm{std}}`$ has one standardized column per element of $`\mathbf V^*`$; a merged node is the element-wise average of its members' standardized columns. $`k`$-means is run for $`k\in\{2,\dots,k_{\max}\}`$. $`k^*`$ maximizes the Silhouette score, and the Gap statistic is reported alongside.
 
 ---
 
@@ -86,20 +105,20 @@ The defaults are the configuration used throughout the paper (Table 3):
 
 | Symbol | Argument | Meaning | Value |
 |---|---|---|---|
-| $M$ | `M` | Monte Carlo replications (simulation) | 100 |
-| $B$ | `B` | Bootstrap resamples for PC | 100 |
-| $\alpha_n$ | `alpha_ci` | PC conditional-independence level | 0.05 |
-| $\theta$ | `theta` | Skeleton stability threshold | 0.55 |
-| $\gamma$ | `gamma` | Edge orientation threshold | 0.15 |
-| $w_{\max}$ | `w_max` | Cap on the LiNGAM weight | 0.20 |
-| $w_{\mathrm{PC}}$ | — | PC weight, $1-w_L$ | 0.80 |
-| $\alpha_{\mathrm{JB}}$ | `alpha_jb` | Jarque–Bera level | 0.10 |
-| $\alpha_{\mathrm{RESET}}$ | `alpha_reset` | RESET test level | 0.05 |
-| $\alpha_{\mathrm{PR}}$ | `alpha_pr` | PageRank teleportation | 0.15 |
-| $n_{\mathrm{fold}}$ | `n_fold` | DML cross-fitting folds | 5 |
-| $k_{\max}$ | `k_max` | Largest $k$ searched | 9 |
-| $q$ | — | Variables in the simulation | 8 |
-| $\rho$ | — | DGP edge probability | 0.35 |
+| $`M`$ | `M` | Monte Carlo replications (simulation) | 100 |
+| $`B`$ | `B` | Bootstrap resamples for PC | 100 |
+| $`\alpha_n`$ | `alpha_ci` | PC conditional-independence level | 0.05 |
+| $`\theta`$ | `theta` | Skeleton stability threshold | 0.55 |
+| $`\gamma`$ | `gamma` | Edge orientation threshold | 0.15 |
+| $`w_{\max}`$ | `w_max` | Cap on the LiNGAM weight | 0.20 |
+| $`w_{\mathrm{PC}}`$ | — | PC weight, $`1-w_L`$ | 0.80 |
+| $`\alpha_{\mathrm{JB}}`$ | `alpha_jb` | Jarque–Bera level | 0.10 |
+| $`\alpha_{\mathrm{RESET}}`$ | `alpha_reset` | RESET test level | 0.05 |
+| $`\alpha_{\mathrm{PR}}`$ | `alpha_pr` | PageRank teleportation | 0.15 |
+| $`n_{\mathrm{fold}}`$ | `n_fold` | DML cross-fitting folds | 5 |
+| $`k_{\max}`$ | `k_max` | Largest $`k`$ searched | 9 |
+| $`q`$ | — | Variables in the simulation | 8 |
+| $`\rho`$ | — | DGP edge probability | 0.35 |
 
 ---
 
@@ -166,9 +185,9 @@ result["node_names"]      # V*, merged nodes joined by '/'
 edge_summary(result)      # edge list as in Tables 9 and 12
 ```
 
-The `seed` argument drives the bootstrap, DirectLiNGAM, cross-fitting and $k$-means steps, and the estimated graph and partition can depend on it (see Experiments). `visualise=True` draws quick-look versions of the figures; the paper's figures are produced by `ihdp.py` and `401k.py`, which call `paper_figures.py`. Those figures are drawn at the width they occupy in the paper (column or text width), so their font sizes are the printed sizes.
+The `seed` argument drives the bootstrap, DirectLiNGAM, cross-fitting and $`k`$-means steps, and the estimated graph and partition can depend on it (see Experiments). `visualise=True` draws quick-look versions of the figures; the paper's figures are produced by `ihdp.py` and `401k.py`, which call `paper_figures.py`. Those figures are drawn at the width they occupy in the paper (column or text width), so their font sizes are the printed sizes.
 
-Ablations: `pc_only=True` (A1, $e^L_{uv}=0$), `no_stability=True` (A2, $f_{uv}=1$), `symmetrise=True` (A3, symmetrization instead of contraction). The old entry point `CSC_PC_PIPELINE` is kept as a wrapper and accepts the old argument names (`tau`, `w_L_max`, `dml_k`).
+Ablations: `pc_only=True` (A1, $`e^L_{uv}=0`$), `no_stability=True` (A2, $`f_{uv}=1`$), `symmetrise=True` (A3, symmetrization instead of contraction). The old entry point `CSC_PC_PIPELINE` is kept as a wrapper and accepts the old argument names (`tau`, `w_L_max`, `dml_k`).
 
 ### Simulation study
 
@@ -188,33 +207,35 @@ python 401k.py                  # Section 8.2: Tables 12-14, Figures 4-6 (seed 1
 python ihdp.py --no-plots       # tables only
 ```
 
+---
+
 # Experiments
 
 ## Simulation study (Section 6) and baselines (Section 7)
 
-The DGP is a linear SEM on $q=8$ variables $\{X_1,\dots,X_6,Z,Y\}$ with a random topological order. Edges are included with probability $\rho=0.35$, and $\beta_{uv}\sim s_{uv}\cdot\mathrm{Unif}(0.3,0.8)$ with a Rademacher sign. Three planted clusters of about $n/3$ units each differ only in the treatment intercept, $Z_i=\eta_c+\sum_{u\in\mathrm{Pa}(Z)}\beta_{uZ}X_{iu}+\varepsilon_{iZ}$ with $\eta=(-1,0,+1)$. Because the coefficients are shared, $\tau_1=\tau_2=\tau_3$: this is a **propensity-shift benchmark**, so the ARI column tests something other than recovery of effect heterogeneity.
+The DGP is a linear SEM on $`q=8`$ variables $`\{X_1,\dots,X_6,Z,Y\}`$ with a random topological order. Edges are included with probability $`\rho=0.35`$, and $`\beta_{uv}\sim s_{uv}\cdot\mathrm{Unif}(0.3,0.8)`$ with a Rademacher sign. Three planted clusters of about $`n/3`$ units each differ only in the treatment intercept, $`Z_i=\eta_c+\sum_{u\in\mathrm{Pa}(Z)}\beta_{uZ}X_{iu}+\varepsilon_{iZ}`$ with $`\eta=(-1,0,+1)`$. Because the coefficients are shared, $`\tau_1=\tau_2=\tau_3`$: this is a **propensity-shift benchmark**, so the ARI column tests something other than recovery of effect heterogeneity.
 
 | Setting | Description |
 |---|---|
-| S1 | Linear DAG, standardized $t_5$ errors (all assumptions hold), $n\in\{500,1000,2000\}$ |
-| S2 | Mixed linearity: the three largest-$\lvert\beta\rvert$ edges enter as $\beta_{uv}\sin(\pi u)$ |
-| S3 | Latent confounder $H\sim\mathcal N(0,1)$ on two variables $a,b\notin\{Z,Y\}$, $\zeta_a=\zeta_b=0.4$ |
-| Ablation | S1, $n=1000$: A1 PC-only orientation, A2 no stability weighting, A3 symmetrization |
-| Baselines | S1, $n=1000$: $k$-means and spectral clustering on $\mathbf X$, causal $k$-means, hierarchical causal clustering, R-learner + $k$-means, causal forest + $k$-means |
+| S1 | Linear DAG, standardized $`t_5`$ errors (all assumptions hold), $`n\in\{500,1000,2000\}`$ |
+| S2 | Mixed linearity: the three largest-$`\lvert\beta\rvert`$ edges enter as $`\beta_{uv}\sin(\pi u)`$ |
+| S3 | Latent confounder $`H\sim\mathcal N(0,1)`$ on two variables $`a,b\notin\{Z,Y\}`$, $`\zeta_a=\zeta_b=0.4`$ |
+| Ablation | S1, $`n=1000`$: A1 PC-only orientation, A2 no stability weighting, A3 symmetrization |
+| Baselines | S1, $`n=1000`$: $`k`$-means and spectral clustering on $`\mathbf X`$, causal $`k`$-means, hierarchical causal clustering, R-learner + $`k`$-means, causal forest + $`k`$-means |
 
 The metrics are:
 
 * ARI against the planted labels.
-* $\mathrm{Acc}_{\mathrm{or}}$: the share of stable-skeleton edges whose final direction matches $G_0$.
-* Cluster-level $\mathrm{Bias}_c$ and $\mathrm{RMSE}_c$ of the DML estimate. Each estimate is restricted to the estimated cluster that the Hungarian algorithm matches to planted cluster $c$.
+* $`\mathrm{Acc}_{\mathrm{or}}`$: the share of stable-skeleton edges whose final direction matches $`G_0`$.
+* Cluster-level $`\mathrm{Bias}_c`$ and $`\mathrm{RMSE}_c`$ of the DML estimate. Each estimate is restricted to the estimated cluster that the Hungarian algorithm matches to planted cluster $`c`$.
 
-All methods share the $k$-selection rule, the DML estimator and the matching. The baseline table (Table 8) reports $z=\Delta/\mathrm{SE}(\Delta)$ for $\Delta=\mathrm{ARI}_{\text{method}}-\mathrm{ARI}_{\text{CaSPECT}}$. `simulation_full.py` reproduces the three settings and the ablation; the baseline comparison is not included in this repository.
+All methods share the $`k`$-selection rule, the DML estimator and the matching. The baseline table (Table 8) reports $`z=\Delta/\mathrm{SE}(\Delta)`$ for $`\Delta=\mathrm{ARI}_{\text{method}}-\mathrm{ARI}_{\text{CaSPECT}}`$. `simulation_full.py` reproduces the three settings and the ablation; the baseline comparison is not included in this repository.
 
 ## IHDP (Section 8.1)
 
-The data are NPCI replicate 1: 747 infants, 139 treated, 25 covariates. The observed outcome takes negative values, so it is shifted to be positive and Box-Cox transformed ($\hat\lambda=0.136$); the pipeline runs on $q=27$ variables. In the reported run (seed 11), contraction merges `x11/x12` and `x22/x23`, the gap rule selects $\hat K=4$ and the Silhouette score selects $k^*=2$:
+The data are NPCI replicate 1: 747 infants, 139 treated, 25 covariates. The observed outcome takes negative values, so it is shifted to be positive and Box-Cox transformed ($`\hat\lambda=0.136`$); the pipeline runs on $`q=27`$ variables. In the reported run (seed 11), contraction merges `x11/x12` and `x22/x23`, the gap rule selects $`\hat K=4`$ and the Silhouette score selects $`k^*=2`$:
 
-| Sample | $N_1$ | $N_0$ | Naive ACE (Box-Cox) | Ground truth $\bar\tau$ (raw) |
+| Sample | $`N_1`$ | $`N_0`$ | Naive ACE (Box-Cox) | Ground truth $`\bar\tau`$ (raw) |
 |---|---|---|---|---|
 | Global | 139 | 608 | +0.8131 | +4.0161 |
 | Cluster 1 | 1 | 508 | N/A | +4.2402 |
@@ -224,9 +245,9 @@ The treated infants are concentrated in Cluster 2, whose ground-truth effect is 
 
 ## 401(k) (Section 8.2)
 
-The treatment is `e401` (3,682 of 9,915 households eligible) and the outcome is `net_tfa`, signed-log inside the pipeline only, with ten covariates. The global and cluster-level ACEs come from a standalone DML procedure on the dollar scale, outside the DAG. In the reported run (seed 11), no contraction occurs, `e401 → net_tfa` stays in the graph, the gap rule selects $\hat K=11$ (all non-trivial eigenvectors) and the Silhouette score selects $k^*=2$:
+The treatment is `e401` (3,682 of 9,915 households eligible) and the outcome is `net_tfa`, signed-log inside the pipeline only, with ten covariates. The global and cluster-level ACEs come from a standalone DML procedure on the dollar scale, outside the DAG. In the reported run (seed 11), no contraction occurs, `e401 → net_tfa` stays in the graph, the gap rule selects $`\hat K=11`$ (all non-trivial eigenvectors) and the Silhouette score selects $`k^*=2`$:
 
-| Sample | $N$ | Eligible | DML ACE (\$), 95% CI |
+| Sample | $`N`$ | Eligible | DML ACE (USD), 95% CI |
 |---|---|---|---|
 | Global | 9,915 | 3,682 | 9,345 [8,364, 10,326] |
 | Cluster 1 (married, dual-earner) | 5,262 | 2,070 | 8,485 [7,020, 9,950] |

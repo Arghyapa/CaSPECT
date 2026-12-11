@@ -40,7 +40,7 @@ CaSPECT should be useful when the treatment-relevant structure among the units i
 * **Orientation Validation Score** (Eq. 2), for each edge in $\hat{\mathcal S}$:
 
 ```math
-\mathrm{OVS}_{uv} = w_{\mathrm{PC}}\, f_{uv}\, e^{\mathrm{PC}}_{uv} + w_L\, e^{L}_{uv}, \qquad e^{\mathrm{PC}}_{uv} = \rho_{uv}-\rho_{vu}, \qquad e^{L}_{uv} = \operatorname{sign}\big(\lvert\hat{B}^{L}_{uv}\rvert-\lvert\hat{B}^{L}_{vu}\rvert\big)
+\mathrm{OVS}_{uv} = w_{\mathrm{PC}}\, f_{uv}\, e^{\mathrm{PC}}_{uv} + w_L\, e^{L}_{uv}, \qquad e^{\mathrm{PC}}_{uv} = \rho_{uv}-\rho_{vu}, \qquad e^{L}_{uv} = \mathrm{sign}\big(\lvert\hat{B}^{L}_{uv}\rvert-\lvert\hat{B}^{L}_{vu}\rvert\big)
 ```
 
   where $\rho_{uv}=f^{\to}_{uv}/f_{uv}$ and $\hat B^{L}_{uv}$ is the DirectLiNGAM coefficient of $u$ in the structural equation of $v$. The LiNGAM term compares **magnitudes**, because the coefficients are signed. Orient $u\to v$ if $\mathrm{OVS}_{uv}>\gamma$, orient $v\to u$ if $\mathrm{OVS}_{uv}<-\gamma$, and otherwise pass the edge on.

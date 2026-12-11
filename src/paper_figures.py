@@ -1,14 +1,5 @@
 """
-Figures of the paper's empirical section, drawn at their printed size.
-
-    plot_dag       Figures 1 and 4: the estimated DAG over V*
-    plot_spectral  Figures 2 and 5: eigenvalues, spectral gaps and Silhouette scores
-    plot_tsne      Figures 3 and 6: t-SNE of the standardized data by cluster
-
-Each figure is produced at the width it occupies in the paper (column width
-216.24 pt or text width 455.24 pt), so the font sizes set here are the sizes
-that appear in print.  ihdp.py and 401k.py call these functions with the
-settings used for the paper.
+Figures of the paper's experiments section, drawn at their printed size
 """
 
 import os
@@ -44,16 +35,7 @@ def _save(fig, save_dir, stem, png_dpi=300, pdf_dpi=None):
 def plot_dag(result, save_dir=None, stem="dag", spring_k=1.0, width_in=COLUMN_WIDTH_IN,
              height_in=3.0, legend_loc="upper right", node_shape="box",
              node_pt=7.5, edge_pt=6.5, legend_pt=7.0):
-    """Estimated DAG over V* with A_stab edge weights.
-
-    Node positions come from networkx's spring layout (seed 42, k = spring_k).
-    Nodes are circles (node_shape="circle") or rounded boxes ("box") sized to
-    their labels.  Arrows end at the node outline, and an edge whose straight
-    line would cross another node is drawn as a gentle arc around it.  Each
-    edge weight is placed where it overlaps nodes, arrowheads and earlier
-    weights the least.  Contracted nodes and their edges are drawn in tomato,
-    the edges dashed.  The nodes (fill and white label) are rasterized at
-    600 dpi in the PDF, so that it contains no white text."""
+  
     import networkx as nx
     import matplotlib.pyplot as plt
     import matplotlib.patches as mpatches
@@ -222,16 +204,10 @@ def plot_dag(result, save_dir=None, stem="dag", spring_k=1.0, width_in=COLUMN_WI
 
 
 # ═════════════════════════════════════════════════════════════════════════════
-#  Figures 2 and 5: spectral diagnostics
+#  Figures 2 and 5
 # ═════════════════════════════════════════════════════════════════════════════
 
 def plot_spectral(result, save_dir=None, stem="spectral"):
-    """Eigenvalues of the Chung Laplacian on V*, spectral gaps and Silhouette
-    scores, at text width.  Indices start at 1, as in the paper: the left panel
-    plots lambda_j against j = 1..|V*|, and the centre panel plots the gap
-    lambda_{j+1} - lambda_j at j = 1..|V*|-1, so the dashed line at j = K_hat
-    marks the selected gap.  The trivial gap at j = 1, which the rule
-    excludes, is an open circle."""
     import matplotlib.pyplot as plt
 
     lam = np.asarray(result["eigenvalues"], float).copy()

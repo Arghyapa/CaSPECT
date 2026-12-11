@@ -109,20 +109,21 @@ The defaults are the configuration used throughout the paper (Table 3):
 ├── LICENSE
 ├── README.md
 ├── requirements.txt       
-├── Images/                 the figures as they appear in the paper
-│   ├── dag-ihdp.pdf        estimated DAG for IHDP (Figure 1)
-│   ├── spectral-ihdp.pdf   spectrum, spectral gaps and Silhouette scores for IHDP (Figure 2)
-│   ├── tsne-ihdp.pdf       t-SNE of the IHDP clusters (Figure 3)
-│   ├── dag-401k.pdf        estimated DAG for 401(k) (Figure 4)
-│   ├── spectral_401k.pdf   spectrum, spectral gaps and Silhouette scores for 401(k) (Figure 5)
-│   └── tsne-401k.pdf       t-SNE of the 401(k) clusters (Figure 6)
+├── Images/                
+│   ├── dag-ihdp.pdf        
+│   ├── spectral-ihdp.pdf   
+│   ├── tsne-ihdp.pdf       
+│   ├── dag-401k.pdf        
+│   ├── spectral_401k.pdf   
+│   └── tsne-401k.pdf       
 ├── datasets/
 │   ├── ihdp.csv            IHDP NPCI replicate 1, no header line (Section 8.1)
 │   └── 401(k).csv          SIPP 401(k) eligibility data (Section 8.2)
 └── src/
     ├── caspect.py          the CaSPECT pipeline (Algorithm 1) and quick-look plots
     ├── simulation_full.py  simulation study and ablation (Section 6: Tables 4-7)
-    ├── analysis_utils.py   shared command-line options and reporting for the case studies
+    ├── analysis_utils.py
+    ├── paper_figures.py
     ├── ihdp.py             Section 8.1 (Tables 9-11, Figures 1-3)
     └── 401k.py             Section 8.2 (Tables 12-14, Figures 4-6)
 ```

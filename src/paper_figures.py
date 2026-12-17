@@ -194,10 +194,6 @@ def plot_dag(result, save_dir=None, stem="dag", spring_k=1.0, width_in=COLUMN_WI
         ax.legend(handles=handles, loc=legend_loc, fontsize=legend_pt, frameon=True,
                   framealpha=1.0, edgecolor="#bbbbbb", handlelength=1.6, handletextpad=0.4,
                   borderpad=0.3, labelspacing=0.25, borderaxespad=0.05)
-        # The node labels are white on a coloured fill.  Kept as PDF text, they are
-        # read by similarity checkers (e.g. iThenticate) as white text on a white
-        # page and flagged as hidden text.  Each node, its fill and its label, is
-        # therefore rasterized at 600 dpi; edges, weights and legend stay vector.
         for t in texts.values():
             t.set_rasterized(True)
         _save(fig, save_dir, stem, png_dpi=600, pdf_dpi=600)
@@ -274,10 +270,6 @@ def plot_spectral(result, save_dir=None, stem="spectral"):
 # ═════════════════════════════════════════════════════════════════════════════
 
 def plot_tsne(X, clusters, seed, save_dir=None, stem="tsne"):
-    """t-SNE of the standardized data coloured by CaSPECT cluster (Cluster 1
-    dark blue, Cluster 2 cyan), without a legend.  The 7 x 5 in canvas is set at
-    column width (about 43 % of its size), so the axis labels are drawn at
-    20 pt and the tick labels at 15 pt (about 8.6 and 6.5 pt in print)."""
     import matplotlib.pyplot as plt
     from sklearn.manifold import TSNE
     from sklearn.preprocessing import StandardScaler
